@@ -1,44 +1,28 @@
-import express, { Request, Response } from "express";
+import express, { Request, Response, NextFunction } from "express";
+import cors from "cors";
+import helmet from "helmet";
+
+import bookRoute from "./routes/book.route";
+import { errorHandler } from "./middlewares/error.middleware";
 
 const app = express();
 const PORT = 3000;
 
+app.use(helmet());
+app.use(cors());
 app.use(express.json());
 
-interface Book {
-    id: number;
-    title: string;
-    author: string;
-    year: number;
-}
 
-let books: Book[] = [];
+app.use("/api/books", bookRoute);
 
-app.get("/books", (req: Request, res: Response) => {
-    res.json(books);
+app.use((req: Request, res: Response, next: NextFunction) => {
+    const err = new Error(`Rute ${req.originalUrl} tidak ditemukan`);
+    (err as any).status = 404;
+    next(err);
 });
 
-app.get("/books/:id", (req: Request, res: Response) => {
-    res.json(books.find(b => b.id == Number(req.params.id)));
-});
-
-app.post("/books", (req: Request, res: Response) => {
-    const book = { id: books.length + 1, ...req.body };
-    books.push(book);
-    res.status(201).json(book);
-});
-
-app.put("/books/:id", (req: Request, res: Response) => {
-    const book = books.find(b => b.id == Number(req.params.id));
-    if (book) Object.assign(book, req.body);
-    res.json(book);
-});
-
-app.delete("/books/:id", (req: Request, res: Response) => {
-    books = books.filter(b => b.id != Number(req.params.id));
-    res.json({ message: "Buku dihapus" });
-});
+app.use(errorHandler);
 
 app.listen(PORT, () => {
     console.log(`Server berjalan di http://localhost:${PORT}`);
-})
+});
